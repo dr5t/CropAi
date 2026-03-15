@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "608742992275",
+    "project_id": "farmer-e6981",
+    "storage_bucket": "farmer-e6981.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:608742992275:android:9198203bdbc9967ae6e066",
+        "android_client_info": {
+          "package_name": "com.cropai.cropai"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyD_feggxm2BHLU3zW9yEwilDAdM43I_W8s"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
