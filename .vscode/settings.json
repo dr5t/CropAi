@@ -1,0 +1,6 @@
+{
+  "git.path": "/Library/Developer/CommandLineTools/usr/bin/git",
+  "git.enabled": true,
+  "git.autofetch": true,
+  "cmake.sourceDirectory": "/Users/shauryatiwari/Crop-Ai/windows"
+}
