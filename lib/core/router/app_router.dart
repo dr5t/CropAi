@@ -19,10 +19,18 @@ import 'package:cropai/features/profile/screens/profile_screen.dart';
 import 'package:cropai/features/crop/screens/crop_health_screen.dart' as crop_health;
 import 'package:cropai/features/prediction/screens/camera_screen.dart';
 import 'package:cropai/features/vendor/screens/vendor_dashboard_screen.dart';
+import 'package:cropai/features/common/screens/not_found_screen.dart';
+import 'package:cropai/features/legal/screens/terms_conditions_screen.dart';
+import 'package:cropai/features/legal/screens/privacy_policy_screen.dart';
+import 'package:cropai/features/legal/screens/cookie_policy_screen.dart';
 
 class AppRouter {
   static final GoRouter router = GoRouter(
     initialLocation: '/splash',
+    errorBuilder: (ctx, state) => NotFoundScreen(
+      uri: state.uri.toString(),
+      errorMessage: state.error?.toString(),
+    ),
     routes: [
       GoRoute(
         path: '/splash',
@@ -147,6 +155,32 @@ class AppRouter {
         path: '/vendor',
         name: 'vendor',
         builder: (ctx, state) => const VendorDashboardScreen(),
+      ),
+      GoRoute(
+        path: '/404',
+        name: '404',
+        builder: (ctx, state) {
+          final extra = state.extra as Map<String, dynamic>?;
+          return NotFoundScreen(
+            uri: extra?['uri'],
+            errorMessage: extra?['errorMessage'],
+          );
+        },
+      ),
+      GoRoute(
+        path: '/terms',
+        name: 'terms',
+        builder: (ctx, state) => const TermsConditionsScreen(),
+      ),
+      GoRoute(
+        path: '/privacy',
+        name: 'privacy',
+        builder: (ctx, state) => const PrivacyPolicyScreen(),
+      ),
+      GoRoute(
+        path: '/cookies',
+        name: 'cookies',
+        builder: (ctx, state) => const CookiePolicyScreen(),
       ),
     ],
   );

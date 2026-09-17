@@ -9,6 +9,7 @@ import 'core/theme/app_theme.dart';
 import 'core/theme/theme_provider.dart';
 import 'core/l10n/locale_provider.dart';
 import 'core/widgets/app_background.dart';
+import 'core/widgets/cookie_consent_banner.dart';
 import 'core/network/offline_mode_provider.dart';
 import 'core/storage/database_service.dart';
 import 'core/network/background_sync_service.dart';
@@ -76,8 +77,10 @@ class CropAIApp extends StatelessWidget {
       theme: themeProvider.isDarkMode ? AppTheme.darkTheme : AppTheme.lightTheme,
       routerConfig: AppRouter.router,
       builder: (context, child) {
-        return AppBackground(
-          child: child ?? const SizedBox.shrink(),
+        return CookieConsentBanner(
+          child: AppBackground(
+            child: child ?? const SizedBox.shrink(),
+          ),
         );
       },
     );

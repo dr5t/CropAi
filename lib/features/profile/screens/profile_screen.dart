@@ -290,7 +290,11 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 GlassCard(
                   child: Column(
                     children: [
-                      _menuItem(Icons.shield_rounded, 'Privacy Policy'.tr(context), AppColors.info, () => _showDialog('Privacy Policy'.tr(context), 'Your data is secured and stored encrypted according to global standards. We never sell your farming data.')),
+                      _menuItem(Icons.shield_rounded, 'Privacy Policy'.tr(context), AppColors.info, () => context.push('/privacy')),
+                      Divider(color: Theme.of(context).colorScheme.onSurface.withOpacity(0.1), height: 12),
+                      _menuItem(Icons.gavel_rounded, 'Terms & Conditions', AppColors.primaryLight, () => context.push('/terms')),
+                      Divider(color: Theme.of(context).colorScheme.onSurface.withOpacity(0.1), height: 12),
+                      _menuItem(Icons.cookie_outlined, 'Cookie & Storage Policy', AppColors.accent, () => context.push('/cookies')),
                       Divider(color: Theme.of(context).colorScheme.onSurface.withOpacity(0.1), height: 12),
                       _menuItem(Icons.help_rounded, 'Help & Support'.tr(context), AppColors.accent, () => _showDialog('Help & Support'.tr(context), 'Need assistance? Email support@cropai.app or call our toll-free farmer helpline at 1800-FARM-HELP.')),
                       Divider(color: Theme.of(context).colorScheme.onSurface.withOpacity(0.1), height: 12),

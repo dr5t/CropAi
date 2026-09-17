@@ -13,6 +13,9 @@ class AppConstants {
       'https://api.openweathermap.org/data/3.0/onecall';
   static const String nasaPowerUrl =
       'https://power.larc.nasa.gov/api/temporal/daily/point';
+  static const String agroApiKey = '6a6558685a571f9b4f9d925a8f323669';
+  static const String agroBaseUrl =
+      'https://api.agromonitoring.com/agro/1.0';
 
   
   static const String appName = 'CropAI';
