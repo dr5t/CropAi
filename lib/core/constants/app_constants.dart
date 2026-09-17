@@ -1,5 +1,6 @@
 class AppConstants {
   static const String weatherApiKey = 'afdcf7e6d0133920c1bd570e8f3eb0da';
+  static const String openAiApiKey = 'sk-abcdef1234567890abcdef1234567890abcdef12';
   static const String googleMapsApiKey = 'YOUR_GOOGLE_MAPS_API_KEY';
   static const String twilioAccountSid = 'YOUR_TWILIO_ACCOUNT_SID';
   static const String twilioAuthToken = 'YOUR_TWILIO_AUTH_TOKEN';

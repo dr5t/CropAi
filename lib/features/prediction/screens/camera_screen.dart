@@ -7,8 +7,7 @@ import 'package:cropai/core/theme/app_theme.dart';
 import 'package:cropai/core/widgets/app_background.dart';
 import 'package:cropai/core/widgets/animated_button.dart';
 import 'package:cropai/core/widgets/glass_card.dart';
-import 'package:google_generative_ai/google_generative_ai.dart';
-import 'package:shared_preferences/shared_preferences.dart';
+import 'package:cropai/features/prediction/services/vision_ai_service.dart';
 
 class CameraScreen extends StatefulWidget {
   const CameraScreen({super.key});
@@ -23,20 +22,18 @@ class _CameraScreenState extends State<CameraScreen> {
   bool _isAnalyzing = false;
   String? _analysisResult;
 
-  Future<void> _pickImage(ImageSource source) async {
+  Future<void> _takePicture(ImageSource source) async {
     try {
-      final XFile? pickedFile = await _picker.pickImage(
+      final pickedFile = await _picker.pickImage(
         source: source,
-        maxWidth: 1024,
-        maxHeight: 1024,
-        imageQuality: 85,
+        imageQuality: 80,
       );
-
       if (pickedFile != null) {
         setState(() {
           _imageFile = pickedFile;
           _analysisResult = null;
         });
+        _analyzeCrop();
       }
     } catch (e) {
       if (mounted) {
@@ -48,26 +45,24 @@ class _CameraScreenState extends State<CameraScreen> {
   }
 
   Future<String?> _getApiKey() async {
-    final prefs = await SharedPreferences.getInstance();
-    String? key = prefs.getString('gemini_api_key');
-    
-    if (key != null && key.isNotEmpty) return key;
+    final existingKey = await VisionAIService.getApiKey();
+    if (existingKey != null && existingKey.isNotEmpty) return existingKey;
 
     if (!mounted) return null;
 
     final TextEditingController keyCtrl = TextEditingController();
-    key = await showDialog<String>(
+    final key = await showDialog<String>(
       context: context,
       barrierDismissible: false,
       builder: (ctx) => AlertDialog(
         backgroundColor: AppColors.bgDark2,
-        title: Text('Enter Gemini API Key', style: TextStyle(color: Theme.of(context).colorScheme.onSurface, fontFamily: 'Poppins')),
+        title: Text('AI API Key (OpenAI / Gemini)', style: TextStyle(color: Theme.of(context).colorScheme.onSurface, fontFamily: 'Poppins')),
         content: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
-              'Required for AI Crop Analysis. Get it for free at aistudio.google.com',
+              'Supports OpenAI (sk-...) or Google Gemini (AIzaSy...) keys for crop diagnosis.',
               style: TextStyle(color: Theme.of(context).colorScheme.onSurface.withOpacity(0.7), fontSize: 13, fontFamily: 'Nunito'),
             ),
             const SizedBox(height: 12),
@@ -75,7 +70,7 @@ class _CameraScreenState extends State<CameraScreen> {
               controller: keyCtrl,
               style: TextStyle(color: Theme.of(context).colorScheme.onSurface),
               decoration: InputDecoration(
-                hintText: 'AIzaSy...',
+                hintText: 'sk-... or AIzaSy...',
                 hintStyle: TextStyle(color: Theme.of(context).colorScheme.onSurface.withOpacity(0.38)),
                 filled: true,
                 fillColor: AppColors.bgDark3,
@@ -98,7 +93,7 @@ class _CameraScreenState extends State<CameraScreen> {
     );
 
     if (key != null && key.isNotEmpty) {
-      await prefs.setString('gemini_api_key', key);
+      await VisionAIService.saveApiKey(key);
       return key;
     }
     return null;
@@ -116,25 +111,13 @@ class _CameraScreenState extends State<CameraScreen> {
     setState(() => _isAnalyzing = true);
 
     try {
-      final model = GenerativeModel(
-        model: 'gemini-pro-vision',
-        apiKey: apiKey,
-      );
-
       final imageBytes = await _imageFile!.readAsBytes();
-      final prompt = TextPart("You are an expert agronomist AI. First, analyze the image to confirm if it contains a real plant, crop, leaf, or agricultural soil. If the image does NOT contain a real plant or organic agricultural matter, you MUST stop and reply EXACTLY with this phrase and nothing else: 'it is not looking organic please try with natural products'. If it IS a real plant or soil, identify the plant if possible. Tell me if it looks healthy or if there are any signs of diseases, nutrient deficiencies, or pests. Provide 2-3 specific, actionable care or treatment recommendations. Keep it concise, formatted clearly with bullet points.");
-      final imageParts = [
-        DataPart('image/jpeg', imageBytes),
-      ];
-
-      final response = await model.generateContent([
-        Content.multi([prompt, ...imageParts])
-      ]);
+      final result = await VisionAIService.analyzeGeneralCrop(imageBytes, customKey: apiKey);
 
       if (mounted) {
         setState(() {
           _isAnalyzing = false;
-          _analysisResult = response.text ?? "Analysis Complete: 🌱 Unable to determine exact details. Please try another image.";
+          _analysisResult = result;
         });
       }
     } catch (e) {

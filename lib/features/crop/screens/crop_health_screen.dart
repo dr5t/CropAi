@@ -11,6 +11,8 @@ import 'package:cropai/core/widgets/tractor_loader.dart';
 import 'package:google_generative_ai/google_generative_ai.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'package:cropai/features/prediction/services/vision_ai_service.dart';
+
 class CropHealthScreen extends StatefulWidget {
   const CropHealthScreen({super.key});
 
@@ -42,25 +44,24 @@ class _CropHealthScreenState extends State<CropHealthScreen> {
   }
 
   Future<String?> _getApiKey() async {
-    final prefs = await SharedPreferences.getInstance();
-    String? key = prefs.getString('gemini_api_key');
-    if (key != null && key.isNotEmpty) return key;
+    final existingKey = await VisionAIService.getApiKey();
+    if (existingKey != null && existingKey.isNotEmpty) return existingKey;
 
     if (!mounted) return null;
 
     final TextEditingController keyCtrl = TextEditingController();
-    key = await showDialog<String>(
+    final key = await showDialog<String>(
       context: context,
       barrierDismissible: false,
       builder: (ctx) => AlertDialog(
         backgroundColor: AppColors.bgDark2,
-        title: Text('Enter Gemini API Key', style: TextStyle(color: Theme.of(context).colorScheme.onSurface, fontFamily: 'Poppins')),
+        title: Text('AI API Key (OpenAI / Gemini)', style: TextStyle(color: Theme.of(context).colorScheme.onSurface, fontFamily: 'Poppins')),
         content: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
-              'Required for AI Crop Analysis. Get it for free at aistudio.google.com',
+              'Supports OpenAI (sk-...) or Google Gemini (AIzaSy...) keys for crop diagnosis.',
               style: TextStyle(color: Theme.of(context).colorScheme.onSurface.withOpacity(0.7), fontSize: 13, fontFamily: 'Nunito'),
             ),
             const SizedBox(height: 12),
@@ -68,7 +69,7 @@ class _CropHealthScreenState extends State<CropHealthScreen> {
               controller: keyCtrl,
               style: TextStyle(color: Theme.of(context).colorScheme.onSurface),
               decoration: InputDecoration(
-                hintText: 'AIzaSy...',
+                hintText: 'sk-... or AIzaSy...',
                 hintStyle: TextStyle(color: Theme.of(context).colorScheme.onSurface.withOpacity(0.38)),
                 filled: true,
                 fillColor: AppColors.bgDark3,
@@ -91,7 +92,7 @@ class _CropHealthScreenState extends State<CropHealthScreen> {
     );
 
     if (key != null && key.isNotEmpty) {
-      await prefs.setString('gemini_api_key', key);
+      await VisionAIService.saveApiKey(key);
       return key;
     }
     return null;
@@ -109,60 +110,13 @@ class _CropHealthScreenState extends State<CropHealthScreen> {
     setState(() => _isAnalyzing = true);
 
     try {
-      final model = GenerativeModel(
-        model: 'gemini-pro-vision',
-        apiKey: apiKey,
-      );
-
       final imageBytes = await _imageFile!.readAsBytes();
-      final prompt = TextPart("You are an expert crop pathologist AI. First, look at this image. If it does not contain a real plant, crop, leaf, or agriculture soil, you MUST reply exactly with this phrase and nothing else: 'it is not looking organic please try with natural products'. If it IS a real crop or plant, analyze it for diseases, pests, quality, or nutrient deficiencies. Give me a structured JSON response with NO markdown formatting, just raw JSON text in this format: {\"status\": \"Disease Detected\" OR \"Healthy\", \"disease\": \"[Name of disease or 'Healthy']\", \"confidence\": \"[Percentage]%\", \"recommendation\": \"[1-2 sentences with clear chemical or organic treatment]\", \"color\": \"danger\" OR \"success\"}");
-      final imageParts = [
-        DataPart('image/jpeg', imageBytes),
-      ];
-
-      final response = await model.generateContent([
-        Content.multi([prompt, ...imageParts])
-      ]);
+      final result = await VisionAIService.analyzeCropHealth(imageBytes, customKey: apiKey);
 
       if (mounted) {
         setState(() {
           _isAnalyzing = false;
-          final text = response.text ?? "";
-          if (text.toLowerCase().contains("not looking organic")) {
-             _analysisResult = {
-               'status': 'Invalid Image',
-               'disease': 'Non-Organic Object Detected',
-               'confidence': 'N/A',
-               'recommendation': 'it is not looking organic please try with natural products',
-               'color': 'danger'
-             };
-          } else {
-            
-            try {
-              final r = text.replaceAll('```json', '').replaceAll('```', '').trim();
-              final status = RegExp(r'"status":\s*"([^"]+)"').firstMatch(r)?.group(1) ?? "Analyzed";
-              final disease = RegExp(r'"disease":\s*"([^"]+)"').firstMatch(r)?.group(1) ?? "Unknown";
-              final confidence = RegExp(r'"confidence":\s*"([^"]+)"').firstMatch(r)?.group(1) ?? "90%";
-              final rec = RegExp(r'"recommendation":\s*"([^"]+)"').firstMatch(r)?.group(1) ?? "No specific action found.";
-              final color = RegExp(r'"color":\s*"([^"]+)"').firstMatch(r)?.group(1) ?? "success";
-              
-              _analysisResult = {
-                'status': status,
-                'disease': disease,
-                'confidence': confidence,
-                'recommendation': rec,
-                'color': color
-              };
-            } catch(e) {
-              _analysisResult = {
-                'status': 'Analysis Warning',
-                'disease': 'Format Error',
-                'confidence': 'Low',
-                'recommendation': text,
-                'color': 'danger'
-              };
-            }
-          }
+          _analysisResult = result;
         });
       }
     } catch (e) {
